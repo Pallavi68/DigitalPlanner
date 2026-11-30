@@ -155,6 +155,8 @@ export interface TimeBlock {
   sourceRefId?: string;
   /** Completion mirrors a linked Successful Day item when one exists. */
   completed?: boolean;
+  /** Owner-marked special event (appointment etc.); also listed on the Week view. */
+  special?: boolean;
   /** Optional ad-hoc context shown as subordinate pencil text in Time Alignment. */
   note?: string;
 }

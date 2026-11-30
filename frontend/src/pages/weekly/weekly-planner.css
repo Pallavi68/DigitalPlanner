@@ -37,6 +37,14 @@
 .weekly-day li { display: flex; gap: 5px; max-width: 100%; color: var(--ink); font: 15px/1.2 var(--hand); overflow-wrap: anywhere; }
 .weekly-day li.is-done { color: var(--ink-soft); text-decoration: line-through; }
 .weekly-day > p { margin: 2px 0 0 28px; color: var(--placeholder); font: italic 13px var(--hand); }
+.weekly-day ul.weekly-events { display: grid; gap: 2px; margin: 4px 0 2px; padding: 4px 0 0 8px; border-top: 1px dashed var(--rule); }
+.weekly-events li { align-items: center; gap: 8px; }
+.weekly-event-star { color: var(--terracotta); font-size: 12px; }
+.weekly-event-time { color: var(--navy); font: 600 11px var(--serif); letter-spacing: .4px; white-space: nowrap; }
+.weekly-event-label { flex: 1; min-width: 0; }
+.weekly-events button { min-width: 44px; min-height: 36px; border: 0; background: transparent; color: var(--ink-soft); font: 11px var(--serif); text-decoration: underline; text-underline-offset: 3px; }
+.weekly-dialog select { padding: 9px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 14px var(--serif); }
+.weekly-dialog button[aria-pressed='true'] { border-color: var(--terracotta); }
 .weekly-dialog { display: grid; gap: 12px; color: var(--ink); }
 .weekly-dialog label { font: 600 12px var(--serif); letter-spacing: 1px; text-transform: uppercase; }
 .weekly-dialog input, .weekly-dialog textarea { width: 100%; border: 1px solid var(--rule); border-radius: 3px; background: rgba(255,255,255,.3); padding: 9px 10px; color: var(--ink); font: 18px var(--hand); resize: vertical; }
