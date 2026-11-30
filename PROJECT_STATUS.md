@@ -2,6 +2,14 @@
 
 Last updated: 2026-10-28
 
+## Special events — 2026-11-30 (branch `feature/special-events`, uncommitted)
+
+* Time Alignment blocks have an optional `special` flag. On the Daily Page, each block has a ☆/★ toggle and the “Add to Time Alignment” dialog has a “Special event” checkbox; flagged blocks show a small ★.
+* The Week view lists each day's special events with their time (e.g. `★ 2:30pm–3:30pm Dentist`). **Edit** opens a modal to change title, day (within the displayed week), start time and duration, or remove the special mark. Day moves are one atomic state change (`store/specialEvents.ts`). Locked ◆ blocks (e.g. Gym) can be viewed but not moved.
+* No schema/database migration: the flag lives in the existing aggregate planner document.
+* Verification: `npm run typecheck`, `npm test` (6 files, 40 tests, including new `specialEvents.test.ts`) and `npm run build` passed. Authenticated browser check of the flow is still pending (Supabase sign-in required). Moves are limited to the displayed week.
+* Note: earlier entries cite “12 files, 71 tests”; the repository now tracks 5 test files before this feature.
+
 ## Repository cleanup and production binding — 2026-10-28
 
 * Repository-cleanup P5 is complete through GitHub PR #2. Canonical

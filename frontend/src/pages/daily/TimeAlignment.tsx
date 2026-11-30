@@ -32,6 +32,7 @@ export function TimeAlignment({ date, day, onChange, onDeleteBlock, onToggleBloc
   const [createStartSlot, setCreateStartSlot] = useState<number | null>(null);
   const [createLabel, setCreateLabel] = useState('');
   const [createDurationSlots, setCreateDurationSlots] = useState(2);
+  const [createSpecial, setCreateSpecial] = useState(false);
   const blocksRef = useRef(day.blocks);
   useLayoutEffect(() => {
     blocksRef.current = day.blocks;
@@ -112,6 +113,7 @@ export function TimeAlignment({ date, day, onChange, onDeleteBlock, onToggleBloc
   const openCreate = (startSlot: number) => {
     setCreateStartSlot(startSlot);
     setCreateLabel('');
+    setCreateSpecial(false);
     setCreateDurationSlots(Math.min(2, SLOT_COUNT - startSlot));
   };
 
@@ -127,6 +129,7 @@ export function TimeAlignment({ date, day, onChange, onDeleteBlock, onToggleBloc
       label,
       tag: 'todo',
       completed: false,
+      ...(createSpecial ? { special: true } : {}),
     }]);
     setCreateStartSlot(null);
     setCreateLabel('');
@@ -223,6 +226,7 @@ export function TimeAlignment({ date, day, onChange, onDeleteBlock, onToggleBloc
                 >{b.label}</span>
                 {b.note && <BlockNote note={b.note} compact onChange={(note) => onUpdateBlock({ ...b, note })} />}
                 <span style={{ position: 'absolute', right: 2, top: 0, display: 'flex', gap: 1, zIndex: 3 }}>
+                  {b.special && <span aria-hidden title="Special event" style={{ alignSelf: 'center', font: '10px var(--serif)', color: 'var(--terracotta)' }}>★</span>}
                   {b.fixed && <span style={{ font: "600 8px var(--serif)", letterSpacing: '1.5px', color: '#8a7648' }}>◆</span>}
                   <button
                     type="button"
@@ -232,6 +236,15 @@ export function TimeAlignment({ date, day, onChange, onDeleteBlock, onToggleBloc
                     onClick={(e) => { e.stopPropagation(); setDetailId(b.id); }}
                     style={{ width: compact ? 18 : 24, height: compact ? 18 : 24, border: 'none', background: 'rgba(255,255,255,.8)', color: 'var(--ink-soft)', font: `${compact ? 10 : 13}px var(--serif)`, lineHeight: 1, padding: 0, cursor: 'pointer', borderRadius: 3 }}
                   >✎</button>
+                  <button
+                    type="button"
+                    aria-label={`${b.special ? 'Remove special event mark from' : 'Mark as special event:'} ${b.label}`}
+                    aria-pressed={!!b.special}
+                    title={b.special ? 'Special event (shown on Week view)' : 'Mark as special event'}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => { e.stopPropagation(); onUpdateBlock({ ...b, special: !b.special }); }}
+                    style={{ width: compact ? 18 : 24, height: compact ? 18 : 24, border: 'none', background: 'rgba(255,255,255,.8)', color: b.special ? 'var(--terracotta)' : 'var(--ink-soft)', font: `${compact ? 10 : 13}px var(--serif)`, lineHeight: 1, padding: 0, cursor: 'pointer', borderRadius: 3 }}
+                  >{b.special ? '★' : '☆'}</button>
                   <button
                     type="button"
                     aria-label={`Mark ${b.label} ${b.completed ? 'not done' : 'done'}`}
@@ -317,6 +330,10 @@ export function TimeAlignment({ date, day, onChange, onDeleteBlock, onToggleBloc
               </select>
             </label>
           </div>
+          <label htmlFor="standalone-block-special" style={{ display: 'flex', alignItems: 'center', gap: 8, font: '500 12px var(--serif)', color: 'var(--navy)' }}>
+            <input id="standalone-block-special" type="checkbox" checked={createSpecial} onChange={(event) => setCreateSpecial(event.target.checked)} />
+            Special event (also shown on the Week view)
+          </label>
           <button type="submit" disabled={!createLabel.trim()} style={{ justifySelf: 'end', border: '1px solid var(--gold)', background: 'var(--navy)', color: 'var(--cream)', padding: '9px 16px', font: '600 11px var(--serif)', letterSpacing: '1.2px', textTransform: 'uppercase', cursor: createLabel.trim() ? 'pointer' : 'not-allowed', opacity: createLabel.trim() ? 1 : .55 }}>
             Add to schedule
           </button>

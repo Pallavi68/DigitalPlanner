@@ -3,8 +3,9 @@ import { InkBubble } from '../../components/InkBubble';
 import { Modal } from '../../components/Modal';
 import { Spread } from '../../components/Spread';
 import { useToast } from '../../components/Toast';
-import { addDays, dayOfMonth, fromISO, monthName, weekdayLong, weekdayShort } from '../../lib/dates';
+import { addDays, dayOfMonth, fromISO, monthName, SLOT_COUNT, slotTime, weekdayLong, weekdayShort } from '../../lib/dates';
 import { usePlanner } from '../../store/PlannerContext';
+import type { SpecialEvent } from '../../store/specialEvents';
 import type { ISODate, WeeklyAction } from '../../types';
 import './weekly-planner.css';
 
@@ -32,6 +33,20 @@ export function WeeklyPlannerPage({ weekStart, onPrevious, onNext, onOpenDay }: 
   const [deleting, setDeleting] = useState<WeeklyAction | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropDate, setDropDate] = useState<ISODate | null>(null);
+  const specialEvents = planner.getSpecialEvents(weekStart);
+  const [editingEvent, setEditingEvent] = useState<SpecialEvent | null>(null);
+  const [eventLabel, setEventLabel] = useState('');
+  const [eventDate, setEventDate] = useState<ISODate>(weekStart);
+  const [eventStart, setEventStart] = useState(0);
+  const [eventSlots, setEventSlots] = useState(2);
+
+  const openEventEditor = (event: SpecialEvent) => {
+    setEditingEvent(event);
+    setEventLabel(event.block.label);
+    setEventDate(event.date);
+    setEventStart(event.block.startSlot);
+    setEventSlots(event.block.endSlot - event.block.startSlot);
+  };
 
   const assign = (actionId: string, date: ISODate) => {
     const action = actions.find((item) => item.id === actionId);
@@ -170,6 +185,18 @@ export function WeeklyPlannerPage({ weekStart, onPrevious, onNext, onOpenDay }: 
                   {dayActions.length ? (
                     <ul>{dayActions.map((action) => <li key={action.id} className={action.done ? 'is-done' : ''}><span aria-hidden>{action.done ? '✓' : '○'}</span>{action.text}</li>)}</ul>
                   ) : <p>Drop an action here</p>}
+                  {specialEvents.some((event) => event.date === date) && (
+                    <ul className="weekly-events" aria-label={`Special events on ${weekdayLong(date)}`}>
+                      {specialEvents.filter((event) => event.date === date).map((event) => (
+                        <li key={event.block.id}>
+                          <span aria-hidden className="weekly-event-star">★</span>
+                          <span className="weekly-event-time">{slotTime(event.block.startSlot)}–{slotTime(event.block.endSlot)}</span>
+                          <span className="weekly-event-label">{event.block.label}</span>
+                          <button type="button" onClick={() => openEventEditor(event)} aria-label={`Edit special event ${event.block.label}`}>{event.block.fixed ? 'View' : 'Edit'}</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
               );
             })}
@@ -225,6 +252,48 @@ export function WeeklyPlannerPage({ weekStart, onPrevious, onNext, onOpenDay }: 
           </div>
           <div><button type="button" onClick={() => setAssigning(null)}>Cancel</button></div>
         </div>
+      </Modal>
+
+      <Modal open={Boolean(editingEvent)} onClose={() => setEditingEvent(null)} title="Special event">
+        <form className="weekly-dialog" onSubmit={(event) => {
+          event.preventDefault();
+          if (editingEvent && !editingEvent.block.fixed && eventLabel.trim()) {
+            planner.updateSpecialEvent(editingEvent.block.id, editingEvent.date, { date: eventDate, startSlot: eventStart, endSlot: eventStart + eventSlots, label: eventLabel });
+            toast('success', eventDate === editingEvent.date ? 'Event updated.' : `Moved to ${weekdayLong(eventDate)}.`);
+            setEditingEvent(null);
+          }
+        }}>
+          {editingEvent?.block.fixed && <p>This is a locked recurring block, so its time and day can’t be changed here.</p>}
+          <label htmlFor="weekly-event-label">Event</label>
+          <input id="weekly-event-label" data-autofocus maxLength={240} value={eventLabel} disabled={editingEvent?.block.fixed} onChange={(event) => setEventLabel(event.target.value)} />
+          <label id="weekly-event-day-label">Day</label>
+          <div className="weekly-date-picker" role="group" aria-labelledby="weekly-event-day-label">
+            {dates.map((date) => (
+              <button key={date} type="button" disabled={editingEvent?.block.fixed} aria-pressed={eventDate === date} onClick={() => setEventDate(date)}>
+                <span>{weekdayShort(date)}</span><strong>{dayOfMonth(date)}</strong>
+              </button>
+            ))}
+          </div>
+          <label htmlFor="weekly-event-start">Starts at</label>
+          <select id="weekly-event-start" value={eventStart} disabled={editingEvent?.block.fixed} onChange={(event) => {
+            const start = Number(event.target.value);
+            setEventStart(start);
+            setEventSlots((slots) => Math.min(slots, SLOT_COUNT - start));
+          }}>
+            {Array.from({ length: SLOT_COUNT }, (_, slot) => <option key={slot} value={slot}>{slotTime(slot)}</option>)}
+          </select>
+          <label htmlFor="weekly-event-duration">Duration</label>
+          <select id="weekly-event-duration" value={eventSlots} disabled={editingEvent?.block.fixed} onChange={(event) => setEventSlots(Number(event.target.value))}>
+            {Array.from({ length: Math.min(16, SLOT_COUNT - eventStart) }, (_, index) => index + 1).map((slots) => (
+              <option key={slots} value={slots}>{slots * 30} minutes</option>
+            ))}
+          </select>
+          <div>
+            <button type="button" onClick={() => { if (editingEvent) planner.clearSpecialEvent(editingEvent.block.id, editingEvent.date); setEditingEvent(null); }}>Remove special mark</button>
+            <button type="button" onClick={() => setEditingEvent(null)}>Cancel</button>
+            {!editingEvent?.block.fixed && <button type="submit" disabled={!eventLabel.trim()}>Save</button>}
+          </div>
+        </form>
       </Modal>
 
       <Modal open={Boolean(deleting)} onClose={() => setDeleting(null)} title="Delete scheduled action?">

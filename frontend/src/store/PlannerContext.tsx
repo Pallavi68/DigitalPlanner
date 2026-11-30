@@ -25,6 +25,7 @@ import {
 import { blankDailyTodo, emptyDay, initialState, demoState, uid } from './seed';
 import { todayISO } from '../lib/dates';
 import { materializeRoutine } from './routines';
+import { clearSpecialEvent as clearSpecialEventInState, getSpecialEvents as getSpecialEventsInState, updateSpecialEvent as updateSpecialEventInState, type SpecialEvent, type SpecialEventPatch } from './specialEvents';
 import { dailyAutoBlockCandidates, materializeDailyChores, type DailyChoreOccurrence } from './recurringSchedule';
 import {
   assignWeeklyAction as assignWeeklyActionInState,
@@ -184,6 +185,9 @@ interface PlannerContextValue {
   deleteWeeklyAction: (actionId: string) => boolean;
   assignWeeklyAction: (actionId: string, date: ISODate) => boolean;
   toggleWeeklyAction: (actionId: string) => boolean;
+  getSpecialEvents: (weekStart: ISODate) => SpecialEvent[];
+  updateSpecialEvent: (blockId: string, fromDate: ISODate, patch: SpecialEventPatch) => void;
+  clearSpecialEvent: (blockId: string, date: ISODate) => void;
   addHabitCategory: (label: string) => boolean;
   renameHabitCategory: (categoryId: string, label: string) => boolean;
   moveHabitCategory: (categoryId: string, direction: -1 | 1) => boolean;
@@ -649,6 +653,9 @@ export function PlannerProvider({ children, userId, onSignOut }: { children: Rea
       deleteWeeklyAction,
       assignWeeklyAction,
       toggleWeeklyAction,
+      getSpecialEvents: (weekStart) => getSpecialEventsInState(state, weekStart),
+      updateSpecialEvent: (blockId, fromDate, patch) => dispatch({ type: 'APPLY_WEEKLY_MUTATION', mutation: (current) => updateSpecialEventInState(current, blockId, fromDate, patch) }),
+      clearSpecialEvent: (blockId, date) => dispatch({ type: 'APPLY_WEEKLY_MUTATION', mutation: (current) => clearSpecialEventInState(current, blockId, date) }),
       addHabitCategory,
       renameHabitCategory,
       moveHabitCategory,
